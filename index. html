@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>প্রিমিয়াম স্পেশাল প্যানেল - RobiulK</title>
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&display=swap" rel="stylesheet">
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
+
+    <style>
+        :root { 
+            --primary: #673ab7; /* আগের বেগুনি কালার */
+            --bg: #f0ebf8; /* আগের হালকা ব্যাকগ্রাউন্ড */
+            --rainbow: linear-gradient(90deg, #ff0000, #ff7300, #fffb00, #48ff00, #00ffd5, #002bff, #7a00ff, #ff00c8, #ff0000);
+        }
+        
+        body { font-family: 'Hind Siliguri', sans-serif; background: var(--bg); margin: 0; padding: 12px; display: flex; flex-direction: column; align-items: center; color: #202124; }
+        .container { width: 100%; max-width: 500px; }
+
+        /* Clock Section - পাশাপাশি সাজানো */
+        .clock-section {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 20px; /* ঘড়ি দুটির মাঝে ফাঁকা জায়গা */
+            background: #fff;
+            padding: 15px;
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+            margin-bottom: 20px;
+            margin-top: 10px;
+            border-left: 5px solid var(--primary);
+        }
+
+        /* এনালগ ঘড়ি - ছবি ছাড়া, নম্বর সহ */
+        .analog-clock {
+            width: 100px; height: 100px; background: #fff; border-radius: 50%;
+            position: relative; box-shadow: 0 5px 15px rgba(0,0,0,0.1); border: 4px solid #333;
+        }
+        
+        .number { position: absolute; width: 100%; height: 100%; text-align: center; font-weight: bold; font-size: 12px; color: #333; padding: 4px; box-sizing: border-box; }
+        .n1 { transform: rotate(30deg); } .n1 span { transform: rotate(-30deg); display: block; }
+        .n2 { transform: rotate(60deg); } .n2 span { transform: rotate(-60deg); display: block; }
+        .n3 { transform: rotate(90deg); } .n3 span { transform: rotate(-90deg); display: block; }
+        .n4 { transform: rotate(120deg); } .n4 span { transform: rotate(-120deg); display: block; }
+        .n5 { transform: rotate(150deg); } .n5 span { transform: rotate(-150deg); display: block; }
+        .n6 { transform: rotate(180deg); } .n6 span { transform: rotate(-180deg); display: block; }
+        .n7 { transform: rotate(210deg); } .n7 span { transform: rotate(-210deg); display: block; }
+        .n8 { transform: rotate(240deg); } .n8 span { transform: rotate(-240deg); display: block; }
+        .n9 { transform: rotate(270deg); } .n9 span { transform: rotate(-270deg); display: block; }
+        .n10 { transform: rotate(300deg); } .n10 span { transform: rotate(-300deg); display: block; }
+        .n11 { transform: rotate(330deg); } .n11 span { transform: rotate(-330deg); display: block; }
+        .n12 { transform: rotate(0deg); } .n12 span { transform: rotate(0deg); display: block; }
+
+        .hand { position: absolute; bottom: 50%; left: 50%; transform-origin: bottom; border-radius: 10px; transition: transform 0.5s cubic-bezier(0.4, 2.5, 0.3, 0.8); }
+        .hour-hand { width: 4px; height: 25px; background: #333; transform: translateX(-50%); z-index: 3; }
+        .min-hand { width: 3px; height: 35px; background: #666; transform: translateX(-50%); z-index: 2; }
+        .sec-hand { width: 1.5px; height: 40px; background: #ff0000; transform: translateX(-50%); z-index: 4; }
+
+        /* ডিজিটাল টাইমার */
+        .digital-timer {
+            text-align: center;
+        }
+        .timer-label { font-size: 14px; color: #555; font-weight: bold; margin-bottom: 5px; }
+        .timer-display { 
+            font-size: 24px; font-weight: 800; color: #d40000; 
+            letter-spacing: 1px;
+            background: #f8f9fa;
+            padding: 5px 15px;
+            border-radius: 8px;
+            border: 1px solid #ddd;
+        }
+
+        /* UI Cards - আগের মত কালার */
+        .header-card { background: #fff; border-radius: 15px; padding: 20px; margin-bottom: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.08); border-top: 10px solid var(--primary); text-align: center; }
+        .card { background: #fff; border-radius: 12px; padding: 20px; margin-bottom: 15px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); border: 1px solid #dadce0; position: relative; }
+        .live-counter { position: absolute; top: 15px; right: 15px; background: var(--primary); color: white; padding: 2px 10px; border-radius: 20px; font-size: 11px; font-weight: bold; }
+
+        label { font-weight: bold; color: #555; font-size: 14px; display: block; margin-bottom: 5px; }
+        input, textarea { width: 100%; padding: 12px 0; border: none; border-bottom: 2px solid #dadce0; font-size: 16px; outline: none; box-sizing: border-box; background: transparent; transition: 0.3s; margin-bottom: 15px; color: #202124; }
+        input:focus, textarea:focus { border-bottom: 2px solid var(--primary); }
+
+        .submit-btn { background: var(--rainbow); background-size: 400%; color: white; padding: 18px; border: none; border-radius: 50px; font-size: 20px; font-weight: bold; width: 100%; cursor: pointer; animation: rainbow_move 5s linear infinite; box-shadow: 0 8px 20px rgba(0,0,0,0.15); }
+        .submit-btn:disabled { opacity: 0.5; animation: none; cursor: not-allowed; }
+        
+        @keyframes rainbow_move { 0% {background-position: 0%;} 100% {background-position: 100%;} }
+        
+        .ad-banner { background: #fff; border-radius: 12px; margin-top: 20px; height: 75px; width: 100%; overflow: hidden; border: 1px solid #ddd; }
+        .tg-btn { display: flex; align-items: center; justify-content: center; gap: 10px; background: #24a1de; color: white; padding: 15px; border-radius: 50px; text-decoration: none; font-weight: bold; margin-top: 15px; }
+
+        #lock-overlay { opacity: 0.3; pointer-events: none; filter: blur(2px); transition: 0.5s; }
+        #form-ui, #success-ui, #closed-ui { display: none; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="clock-section">
+        <div class="analog-clock">
+            <div class="number n12"><span>12</span></div>
+            <div class="number n1"><span>1</span></div><div class="number n2"><span>2</span></div>
+            <div class="number n3"><span>3</span></div><div class="number n4"><span>4</span></div>
+            <div class="number n5"><span>5</span></div><div class="number n6"><span>6</span></div>
+            <div class="number n7"><span>7</span></div><div class="number n8"><span>8</span></div>
+            <div class="number n9"><span>9</span></div><div class="number n10"><span>10</span></div>
+            <div class="number n11"><span>11</span></div>
+            <div id="hour" class="hand hour-hand"></div>
+            <div id="minute" class="hand min-hand"></div>
+            <div id="second" class="hand sec-hand"></div>
+        </div>
+        
+        <div class="digital-timer">
+            <div class="timer-label">বাকি সময়</div>
+            <div class="timer-display" id="countdown-timer">00:00:00</div>
+        </div>
+    </div>
+
+    <div id="form-ui">
+        <div class="header-card">
+            <h1 id="app-name" style="margin:0; font-size: 28px;">RobiulK</h1>
+            <span id="app-date" style="color: var(--primary); font-weight: bold;">তারিখ: লোড হচ্ছে...</span>
+        </div>
+
+        <div class="card">
+            <label>বিকাশ নম্বর</label>
+            <input type="number" id="bkash" placeholder="017XXXXXXXX">
+            <label>টেলিগ্রাম আইডি</label>
+            <input type="text" id="tg" placeholder="@username">
+            <button onclick="saveInfo()" id="pin-btn" style="width:100%; padding:12px; border-radius:50px; background:var(--primary); color:white; border:none; font-weight:bold; cursor:pointer;">তথ্য সেভ করুন 📌</button>
+            <button onclick="editInfo()" id="edit-btn" style="width:100%; padding:12px; border-radius:50px; background:#eee; border:none; color:#333; display:none; cursor:pointer;">এডিট করুন ✏️</button>
+        </div>
+
+        <div id="lock-overlay">
+            <div class="card">
+                <div class="live-counter" id="name-count">ইউনিক: 0</div>
+                <label>ইউজার নামগুলো</label>
+                <textarea id="users" rows="3" placeholder="ইউজার নাম এখানে দিন..."></textarea>
+                
+                <div class="live-counter" id="id-count" style="top: 130px;">ইউনিক: 0</div>
+                <label>ডিটেইলস (ID:Pass)</label>
+                <textarea id="pass" rows="4" placeholder="UID : Password"></textarea>
+            </div>
+            <button id="sub-btn" class="submit-btn" onclick="submitData()" disabled>সাবমিট করুন ✅</button>
+        </div>
+    </div>
+
+    <div id="success-ui" class="card" style="text-align:center;">
+        <h2 style="color:green;">সফলভাবে জমা হয়েছে! ✅</h2>
+        <p>অ্যাডমিন চেক করার পর আবার জমা দিতে পারবেন।</p>
+    </div>
+
+    <div id="closed-ui" class="card" style="text-align:center;">
+        <h2 style="color:red;">এখন বন্ধ আছে ❌</h2>
+    </div>
+
+    <div id="ad-bottom" class="ad-banner">
+        <iframe id="frame-bottom" src="" style="width:100%; height:75px; border:none;"></iframe>
+    </div>
+
+    <a href="https://t.me/+XEcvcCH-pzc4ZGE1" target="_blank" class="tg-btn">✈️ Join Telegram Group</a>
+</div>
+
+<script>
+    firebase.initializeApp({ databaseURL: "https://robiul-business-default-rtdb.firebaseio.com" });
+    const db = firebase.database();
+    const myId = localStorage.getItem('user_id') || 'u-' + Math.random().toString(36).substr(2, 9);
+    localStorage.setItem('user_id', myId);
+
+    let endTime = 0;
+
+    // ঘড়ি ও টাইমার লজিক
+    setInterval(() => {
+        const now = new Date();
+        document.getElementById('second').style.transform = `translateX(-50%) rotate(${now.getSeconds() * 6}deg)`;
+        document.getElementById('minute').style.transform = `translateX(-50%) rotate(${now.getMinutes() * 6}deg)`;
+        document.getElementById('hour').style.transform = `translateX(-50%) rotate(${(now.getHours() % 12) * 30 + now.getMinutes() / 2}deg)`;
+
+        if (endTime > 0) {
+            const diff = endTime - now.getTime();
+            if (diff <= 0) {
+                document.getElementById('form-ui').style.display = 'none';
+                document.getElementById('closed-ui').style.display = 'block';
+            } else {
+                const hrs = Math.floor(diff/3600000), mins = Math.floor((diff%3600000)/60000), secs = Math.floor((diff%60000)/1000);
+                document.getElementById('countdown-timer').innerText = `${String(hrs).padStart(2,'0')}:${String(mins).padStart(2,'0')}:${String(secs).padStart(2,'0')}`;
+            }
+        }
+    }, 1000);
+
+    function getLines(text) { return [...new Set(text.split('\n').map(l => l.trim()).filter(l => l !== ""))]; }
+    document.getElementById('users').addEventListener('input', function() { document.getElementById('name-count').innerText = "ইউনিক: " + getLines(this.value).length; });
+    document.getElementById('pass').addEventListener('input', function() { document.getElementById('id-count').innerText = "ইউনিক: " + getLines(this.value).length; });
+
+    function saveInfo() {
+        const bk = document.getElementById('bkash').value, tg = document.getElementById('tg').value;
+        if(bk.length >= 11 && tg.trim() !== "") {
+            localStorage.setItem('u_bk', bk); localStorage.setItem('u_tg', tg);
+            document.getElementById('lock-overlay').style.cssText = 'opacity:1; pointer-events:all; filter:none;';
+            document.getElementById('pin-btn').style.display = 'none';
+            document.getElementById('edit-btn').style.display = 'block';
+            document.getElementById('sub-btn').disabled = false;
+        } else { alert("সঠিক তথ্য দিন!"); }
+    }
+
+    function editInfo() {
+        document.getElementById('pin-btn').style.display = 'block';
+        document.getElementById('edit-btn').style.display = 'none';
+        document.getElementById('lock-overlay').style.cssText = 'opacity:0.3; pointer-events:none; filter:blur(2px);';
+        document.getElementById('sub-btn').disabled = true;
+    }
+
+    async function submitData() {
+        const u = getLines(document.getElementById('users').value), p = getLines(document.getElementById('pass').value);
+        if(u.length === 0 || p.length === 0) return alert("তথ্য দিন!");
+        const btn = document.getElementById('sub-btn');
+        btn.disabled = true; btn.innerText = "Processing...";
+        try {
+            const historySnap = await db.ref('all_history').once('value');
+            const history = historySnap.val();
+            let isDup = false;
+            if(history) {
+                Object.values(history).forEach(item => {
+                    let old = item.ps.toLowerCase().split('\n').map(d => d.trim());
+                    p.forEach(d => { if(old.includes(d.toLowerCase())) isDup = true; });
+                });
+            }
+            if(isDup) { alert("আইডিটি আগে জমা হয়েছে!"); btn.disabled = false; btn.innerText = "সাবমিট করুন ✅"; return; }
+            
+            const data = { bk: localStorage.getItem('u_bk'), tg: localStorage.getItem('u_tg'), ids: u.join('\n'), ps: p.join('\n'), time: new Date().toLocaleString() };
+            await db.ref('submissions').push(data);
+            await db.ref('all_history').push(data);
+            await db.ref('user_locks/' + myId).set(true);
+            window.location.href = "https://www.profitablecpmratenetwork.com/izmy8hfxc?key=967638e907d11b4c1e554a7446fdc4db";
+        } catch (e) { alert("Error!"); btn.disabled = false; }
+    }
+
+    db.ref('app_settings').on('value', snap => {
+        const v = snap.val();
+        if(v) {
+            document.getElementById('app-name').innerText = v.form_config.name;
+            document.getElementById('app-date').innerText = "তারিখ: " + v.form_config.date;
+            endTime = v.timer.endTime;
+            if(v.ads) document.getElementById('frame-bottom').src = v.ads.bottom || "";
+        }
+    });
+
+    db.ref('user_locks/' + myId).on('value', s => {
+        if(s.exists()) { document.getElementById('form-ui').style.display = 'none'; document.getElementById('success-ui').style.display = 'block'; }
+        else { document.getElementById('form-ui').style.display = 'block'; document.getElementById('success-ui').style.display = 'none'; }
+    });
+
+    if(localStorage.getItem('u_bk')) {
+        document.getElementById('bkash').value = localStorage.getItem('u_bk');
+        document.getElementById('tg').value = localStorage.getItem('u_tg');
+        saveInfo();
+    }
+</script>
+</body>
+</html>
